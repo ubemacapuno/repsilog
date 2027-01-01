@@ -282,24 +282,24 @@
                         <dt
                             class="font-mono text-xs tracking-widest text-muted-foreground uppercase"
                         >
-                            Volume
-                        </dt>
-                        <dd
-                            class="font-mono text-base font-semibold tabular-nums"
-                        >
-                            {volumeLabel}
-                        </dd>
-                    </div>
-                    <div>
-                        <dt
-                            class="font-mono text-xs tracking-widest text-muted-foreground uppercase"
-                        >
                             Reps
                         </dt>
                         <dd
                             class="font-mono text-base font-semibold tabular-nums"
                         >
                             {totalReps}
+                        </dd>
+                    </div>
+                    <div>
+                        <dt
+                            class="font-mono text-xs tracking-widest text-muted-foreground uppercase"
+                        >
+                            Volume
+                        </dt>
+                        <dd
+                            class="font-mono text-base font-semibold tabular-nums"
+                        >
+                            {volumeLabel}
                         </dd>
                     </div>
                 </dl>

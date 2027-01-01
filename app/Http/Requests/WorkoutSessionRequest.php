@@ -15,7 +15,7 @@ class WorkoutSessionRequest extends FormRequest
         return [
             'title' => ['nullable', 'string', 'max:255'],
             'performed_at' => ['required', 'date'],
-            'notes' => ['nullable', 'string', 'max:2000'],
+            'notes' => ['nullable', 'string', 'max:3000'],
         ];
     }
 }

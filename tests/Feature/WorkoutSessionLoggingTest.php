@@ -348,3 +348,74 @@ it('paginates workouts that share a performed_at without repeating any', functio
     expect($ids)->toHaveCount(12)
         ->and(array_unique($ids))->toHaveCount(12);
 });
+
+it('saves notes on a workout', function () {
+    $user = User::factory()->create();
+    $workout = WorkoutSession::factory()->for($user)->create(['notes' => null]);
+
+    $this->actingAs($user)
+        ->patch(route('workouts.update', $workout), [
+            'title' => $workout->title,
+            'performed_at' => $workout->performed_at->toDateTimeString(),
+            'notes' => "Felt strong.\nBumped bench to 185.",
+        ])
+        ->assertRedirect();
+
+    expect($workout->refresh()->notes)->toBe("Felt strong.\nBumped bench to 185.");
+});
+
+it('clears notes when they are sent empty', function () {
+    $user = User::factory()->create();
+    $workout = WorkoutSession::factory()->for($user)->create(['notes' => 'Old notes.']);
+
+    $this->actingAs($user)
+        ->patch(route('workouts.update', $workout), [
+            'title' => $workout->title,
+            'performed_at' => $workout->performed_at->toDateTimeString(),
+            'notes' => null,
+        ])
+        ->assertRedirect();
+
+    expect($workout->refresh()->notes)->toBeNull();
+});
+
+it('rejects notes longer than the 3000 character limit', function () {
+    $user = User::factory()->create();
+    $workout = WorkoutSession::factory()->for($user)->create(['notes' => 'Kept.']);
+
+    $this->actingAs($user)
+        ->patch(route('workouts.update', $workout), [
+            'title' => $workout->title,
+            'performed_at' => $workout->performed_at->toDateTimeString(),
+            'notes' => str_repeat('a', 3001),
+        ])
+        ->assertInvalid('notes');
+
+    expect($workout->refresh()->notes)->toBe('Kept.');
+});
+
+it('accepts notes at exactly the 3000 character limit', function () {
+    $user = User::factory()->create();
+    $workout = WorkoutSession::factory()->for($user)->create();
+
+    $this->actingAs($user)
+        ->patch(route('workouts.update', $workout), [
+            'title' => $workout->title,
+            'performed_at' => $workout->performed_at->toDateTimeString(),
+            'notes' => str_repeat('a', 3000),
+        ])
+        ->assertValid();
+});
+
+it('does not let a user write notes on someone elses workout', function () {
+    $workout = WorkoutSession::factory()->for(User::factory())->create(['notes' => null]);
+
+    $this->actingAs(User::factory()->create())
+        ->patch(route('workouts.update', $workout), [
+            'performed_at' => $workout->performed_at->toDateTimeString(),
+            'notes' => 'Not mine.',
+        ])
+        ->assertForbidden();
+
+    expect($workout->refresh()->notes)->toBeNull();
+});

@@ -1,5 +1,6 @@
 <script lang="ts">
     import {router, setLayoutProps} from '@inertiajs/svelte';
+    import Plus from '@lucide/svelte/icons/plus';
     import Trash2 from '@lucide/svelte/icons/trash-2';
     import WorkoutSessionController from '@/actions/App/Http/Controllers/WorkoutSessionController';
     import AppHead from '@/components/AppHead.svelte';
@@ -19,15 +20,24 @@
         exercises: Exercise[];
     } = $props();
 
+    const notesLimit = 3000;
+
     let confirmingDelete = $state(false);
     let editingTitle = $state(false);
     let editingDate = $state(false);
+    let editingNotes = $state(false);
     let title = $state('');
     let performedAt = $state('');
+    let notes = $state('');
 
     function focusInput(node: HTMLInputElement) {
         node.focus();
         node.select();
+    }
+
+    function focusNotes(node: HTMLTextAreaElement) {
+        node.focus();
+        node.setSelectionRange(node.value.length, node.value.length);
     }
 
     function startTitleEdit() {
@@ -40,6 +50,11 @@
         editingDate = true;
     }
 
+    function startNotesEdit() {
+        notes = workout.notes ?? '';
+        editingNotes = true;
+    }
+
     function save() {
         const trimmed = title.trim();
         const nextTitle = editingTitle
@@ -49,20 +64,30 @@
             editingDate && performedAt !== ''
                 ? performedAt
                 : toDateTimeLocal(workout.performed_at);
+        const trimmedNotes = notes.trim();
+        const nextNotes = editingNotes
+            ? (trimmedNotes === '' ? null : trimmedNotes)
+            : (workout.notes ?? null);
 
         editingTitle = false;
         editingDate = false;
+        editingNotes = false;
 
         if (
             nextTitle === (workout.title ?? null) &&
-            nextDate === toDateTimeLocal(workout.performed_at)
+            nextDate === toDateTimeLocal(workout.performed_at) &&
+            nextNotes === (workout.notes ?? null)
         ) {
             return;
         }
 
         router.patch(
             WorkoutSessionController.update.url(workout.id),
-            {title: nextTitle, performed_at: fromDateTimeLocal(nextDate)},
+            {
+                title: nextTitle,
+                performed_at: fromDateTimeLocal(nextDate),
+                notes: nextNotes,
+            },
             {preserveScroll: true, preserveState: true},
         );
     }
@@ -70,6 +95,7 @@
     function cancel() {
         editingTitle = false;
         editingDate = false;
+        editingNotes = false;
     }
 
     function handleKeydown(event: KeyboardEvent) {
@@ -77,6 +103,12 @@
             save();
         }
 
+        if (event.key === 'Escape') {
+            cancel();
+        }
+    }
+
+    function handleNotesKeydown(event: KeyboardEvent) {
         if (event.key === 'Escape') {
             cancel();
         }
@@ -148,6 +180,42 @@
             Delete
         </Button>
     </header>
+
+    {#if editingNotes}
+        <div class="flex flex-col gap-1">
+            <textarea
+                bind:value={notes}
+                use:focusNotes
+                onblur={save}
+                onkeydown={handleNotesKeydown}
+                aria-label="Workout notes"
+                placeholder="How did it go?"
+                maxlength={notesLimit}
+                rows="5"
+                class="w-full resize-y rounded-md border border-border bg-transparent p-3 text-base focus:border-primary focus:outline-none md:text-sm"
+            ></textarea>
+            <span class="text-right font-mono text-xs text-muted-foreground">
+                {notes.length}/{notesLimit}
+            </span>
+        </div>
+    {:else if workout.notes}
+        <button
+            type="button"
+            onclick={startNotesEdit}
+            class="w-full text-left text-sm whitespace-pre-wrap text-muted-foreground transition-colors hover:text-foreground"
+        >
+            {workout.notes}
+        </button>
+    {:else}
+        <button
+            type="button"
+            onclick={startNotesEdit}
+            class="flex items-center gap-2 text-sm text-muted-foreground transition-colors hover:text-foreground"
+        >
+            <Plus class="size-4"/>
+            Add notes
+        </button>
+    {/if}
 
     <ConfirmDialog
         bind:open={confirmingDelete}
